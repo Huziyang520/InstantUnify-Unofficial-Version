@@ -1,4 +1,4 @@
-![InstantUnify Unofficial Version](https://raw.githubusercontent.com/Huziyang520/InstantUnify-Unofficial-Version/1.21.1/src/main/resources/icon.png)
+![InstantUnify Unofficial Version](https://raw.githubusercontent.com/Huziyang520/InstantUnify-Unofficial-Version/master/common/src/main/resources/icon.png)
 
 # InstantUnify Unofficial Version
 
@@ -9,7 +9,7 @@ This mod replaces them with one single version, so a pack behaves as if only one
 This is an unofficial continuation of [InstantUnify](https://www.curseforge.com/minecraft/mc-mods/instantunify) by KidsDontPlay and of
 [InstantUnify Reforged](https://www.curseforge.com/minecraft/mc-mods/instantunify-reforged) by GOOGLEPOX, rebuilt and extended.
 
-![What InstantUnify does](https://raw.githubusercontent.com/Huziyang520/InstantUnify-Unofficial-Version/1.21.1/promo.png)
+![What InstantUnify does](https://raw.githubusercontent.com/Huziyang520/InstantUnify-Unofficial-Version/master/promo.png)
 
 ## Features
 
@@ -30,7 +30,7 @@ Only items **without** custom data take part. Enchanted, damaged or renamed item
 
 - **`whitelist` / `blacklist`** — tag names that are unified / ignored, regular expressions allowed.
   The defaults cover the `forge:` material tags and their `c:` counterparts, so the same file works on both
-  naming conventions. An entry written as `forge:ores\/.+` also matches the bare tag `forge:ores`, so an item
+  naming conventions. An entry written as `forge:ores\\/.+` also matches the bare tag `forge:ores`, so an item
   that only carries the bare name (silicon is a common example) is recognised too.
 - **`listMode`** — how the two lists are combined: `USE_WHITELIST`, `USE_BLACKLIST`, `USE_BOTH_LISTS` (default)
   or `USE_NO_LIST`.
@@ -57,12 +57,17 @@ Only items **without** custom data take part. Enchanted, damaged or renamed item
 - **`performance.indexCache` / `performance.lazyIndexRefreshSeconds`** — performance tuning only, they do not
   change the result. Leave them alone unless you are troubleshooting.
 
+`alternatives` and `namespaceAliases` store one group per entry: a line of comma separated names on Forge, a
+nested list on NeoForge. Editing them through the List Editor below avoids having to care about the difference.
+
 Please configure the lists to match your own modpack; the defaults are a starting point, not a complete setup.
 
 ### In-game configuration
 
-The configuration can be edited in game from the **Config** button in the mod list. The screen is the one the
-loader itself provides, so nothing else has to be installed.
+The configuration can be edited in game from the **Config** button in the mod list. NeoForge ships that screen
+itself; on Forge it comes from
+[Neo Configuration Screen Port](https://www.curseforge.com/minecraft/mc-mods/neoconfigurationscreenport), which has
+to be installed on the client.
 
 **Settings** holds the switches and the numbers. The lists are kept out of it on purpose: they have a page of
 their own, the **List Editor**.
@@ -143,7 +148,7 @@ MIT. Original InstantUnify by KidsDontPlay, InstantUnify Reforged by GOOGLEPOX; 
 `config/instantunify-common.toml` 是唯一的配置文件。
 
 - **`whitelist` / `blacklist`** —— 参与统一 / 被忽略的标签名，支持正则表达式。默认值同时覆盖 `forge:` 与
-  `c:` 两套材料标签命名，因此同一份配置在两种约定下都能用。写成 `forge:ores\/.+` 的条目**同时匹配裸标签**
+  `c:` 两套材料标签命名，因此同一份配置在两种约定下都能用。写成 `forge:ores\\/.+` 的条目**同时匹配裸标签**
   `forge:ores`，所以只打了裸标签的物品（硅是典型例子）也能被识别。
 - **`listMode`** —— 两个列表的组合方式：`USE_WHITELIST`、`USE_BLACKLIST`、`USE_BOTH_LISTS`（默认）或
   `USE_NO_LIST`。
@@ -168,11 +173,16 @@ MIT. Original InstantUnify by KidsDontPlay, InstantUnify Reforged by GOOGLEPOX; 
 - **`performance.indexCache` / `performance.lazyIndexRefreshSeconds`** —— 纯性能选项，不影响统一结果。
   除排查问题外建议保持默认。
 
+`alternatives` 与 `namespaceAliases` 一个条目就是一组：Forge 上是用英文逗号分隔的一行，NeoForge 上是嵌套
+列表。用下面的列表编辑器修改，可以不用管这个差别。
+
 请按你自己的整合包需要配置这些列表；默认值只是起点，不是完整方案。
 
 ### 游戏内配置界面
 
-可以在游戏内通过模组列表里的 **配置** 按钮打开配置界面。界面由加载器自带，不需要额外安装任何东西。
+可以在游戏内通过模组列表里的 **配置** 按钮打开配置界面。NeoForge 自带这个界面；Forge 上它由
+[Neo Configuration Screen Port](https://www.curseforge.com/minecraft/mc-mods/neoconfigurationscreenport)
+提供，需要装在客户端。
 
 **设置** 里是各项开关与数值；列表被特意排除在外，它们有单独的页面：**列表编辑器**。
 

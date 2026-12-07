@@ -1,0 +1,100 @@
+plugins {
+    id 'java-library'
+}
+
+// 产物落点固定为 <构建根>/build/<模块>/libs：主干是 ./build，老线是 targets/<区间>/build。
+layout.buildDirectory = rootProject.layout.buildDirectory.dir(project.name)
+
+version = mod_version
+group = mod_group_id
+
+// 产物名 <mod_id>-<版本>-<加载器>-<MC>；版本已经进名字，archiveVersion 必须清空。
+base {
+    archivesName = "${mod_id}-${version}-${project.name}-${minecraft_version}"
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    archiveVersion = ''
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version.toString().toInteger())
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+    options.addStringOption('Xdoclint:none', '-quiet')
+}
+
+// ---- targets/<区间>/overlay ----
+def overlayDir = findProperty('target_overlay') ? new File(rootProject.projectDir, findProperty('target_overlay').toString()) : null
+def overlayJava = overlayDir ? new File(overlayDir, "${project.name}/java") : null
+def overlayResources = overlayDir ? new File(overlayDir, "${project.name}/resources") : null
+def skipped = (findProperty('target_skip') ?: '').toString().split(',').collect { it.trim() }.findAll { it }
+
+if (overlayJava != null && overlayJava.directory) {
+    def mergedJava = layout.buildDirectory.dir('merged/java')
+    def mergeJava = tasks.register('mergeTargetJava', Sync) {
+        // overlay 先入，主干同名文件按 EXCLUDE 跳过 ⇒ overlay 生效。
+        from(overlayJava)
+        from('src/main/java')
+        skipped.each { exclude it }
+        into mergedJava
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
+    sourceSets.main.java.setSrcDirs([mergedJava])
+    tasks.named('compileJava') { dependsOn mergeJava }
+    tasks.named('processResources') { dependsOn mergeJava }
+} else if (!skipped.isEmpty()) {
+    sourceSets.main.java.exclude { detail -> skipped.any { detail.path == it || detail.path.startsWith(it + '/') } }
+}
+
+if (overlayResources != null && overlayResources.directory) {
+    sourceSets.main.resources.srcDirs = [overlayResources, file('src/main/resources')]
+}
+
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    // 平台编码是 GBK，而游戏按 UTF-8 读 toml / mcmeta，不设这条中文会变乱码。
+    filteringCharset = 'UTF-8'
+
+    // 各条线只有其中一组属性；缺的键直接跳过，不报错。
+    def expandKeys = [
+            'version', 'group', 'minecraft_version', 'minecraft_version_range', 'pack_format',
+            'mod_id', 'mod_name', 'mod_license', 'mod_version', 'mod_authors', 'mod_description',
+            'forge_version', 'forge_version_range', 'loader_version_range',
+            'neo_version', 'neo_version_range'
+    ]
+    def expandProps = [:]
+    expandKeys.each { key ->
+        def value = findProperty(key)
+        if (value != null) {
+            expandProps[key] = value
+        }
+    }
+
+    filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+        expand expandProps
+    }
+
+    inputs.properties(expandProps)
+}
+
+tasks.withType(Jar).configureEach {
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_name,
+                'Specification-Vendor'    : mod_authors,
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : version,
+                'Implementation-Vendor'   : mod_authors,
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+}

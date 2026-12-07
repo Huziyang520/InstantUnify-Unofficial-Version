@@ -1,0 +1,28 @@
+plugins {
+    id 'instantunify-common'
+}
+
+// 共享源码放在 src/main/java，但它只由加载器模块编译（这里没有 MC classpath）。
+sourceSets.main.java.setSrcDirs([])
+
+configurations {
+    commonJava {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+    commonResources {
+        canBeResolved = false
+        canBeConsumed = true
+    }
+}
+
+artifacts {
+    // 只登记源目录：展开（${mod_version} 一类）要留到加载器模块的 processResources 做一次。
+    commonJava file('src/main/java')
+    commonResources file('src/main/resources')
+}
+
+// 产物永远是空的，关掉 jar 任务，别在 libs 里留一个空包。
+tasks.named('jar') {
+    enabled = false
+}

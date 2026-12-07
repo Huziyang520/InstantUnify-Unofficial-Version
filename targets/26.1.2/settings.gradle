@@ -1,0 +1,19 @@
+pluginManagement {
+    repositories {
+        maven { name = 'AliyunGradlePlugin'; url = 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { name = 'AliyunPublic'; url = 'https://maven.aliyun.com/repository/public' }
+        gradlePluginPortal()
+        maven { name = 'NeoForged'; url = 'https://maven.neoforged.net/releases' }
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.7.0'
+}
+
+rootProject.name = 'instantunify-26.1.2'
+includeBuild('../../build-logic')
+include 'common'
+include 'neoforge'
+project(':common').projectDir = file('../../common')
+project(':neoforge').projectDir = file('../../neoforge')

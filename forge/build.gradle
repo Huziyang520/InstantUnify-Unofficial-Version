@@ -1,0 +1,54 @@
+plugins {
+    id 'instantunify-loader'
+    id 'net.minecraftforge.gradle'
+    id 'org.parchmentmc.librarian.forgegradle'
+}
+
+repositories {
+    maven { name = 'AliyunPublic'; url = 'https://maven.aliyun.com/repository/public' }
+    maven { name = 'AliyunGradlePlugin'; url = 'https://maven.aliyun.com/repository/gradle-plugin' }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+minecraft {
+    mappings channel: mapping_channel, version: mapping_version
+
+    // 让 IDE 里运行游戏前也走一次 processResources，否则改过的资源不会进游戏。
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        client {
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+
+        server {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            args '--nogui'
+        }
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // 配置界面来自前置 Neo Configuration Screen Port：jar 不入库（libs/ 已忽略），只用于编译，
+    // 游戏里加载的是实例中安装的那一份。
+    compileOnly fileTree(dir: 'libs', include: ['*.jar'])
+}
+
+tasks.named('jar', Jar) {
+    // 这是 Forge 推荐的最后一步重混淆写法。
+    finalizedBy 'reobfJar'
+}

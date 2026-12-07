@@ -3,6 +3,6 @@
     "description": {
       "text": "${mod_id}"
     },
-    "pack_format": 34
+    "pack_format": ${pack_format}
   }
 }

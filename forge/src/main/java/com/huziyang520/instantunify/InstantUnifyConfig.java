@@ -1,17 +1,17 @@
 package com.huziyang520.instantunify;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
 import net.minecraft.network.chat.Component;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.TranslatableEnum;
+import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.config.ModConfig;
 
 /**
- * The single source of truth for every setting. Business code never touches {@link ModConfigSpec.ConfigValue}
+ * The single source of truth for every setting. Business code never touches {@link ForgeConfigSpec.ConfigValue}
  * directly, it asks this class, so a configuration change (file edit, in-game screen, "/reload", "/instantunify
  * reload") is picked up by the very next event without restarting anything.
  * <p>
@@ -21,14 +21,17 @@ import net.neoforged.neoforge.common.TranslatableEnum;
 public final class InstantUnifyConfig {
 
     /** How the whitelist and the blacklist are combined. */
-    public enum ListMode implements TranslatableEnum {
+    public enum ListMode {
         USE_WHITELIST,
         USE_BLACKLIST,
         USE_BOTH_LISTS,
         USE_NO_LIST;
 
-        /** Shown by the loader's own configuration screen; without this it would print the constant name. */
-        @Override
+        /**
+         * Shown by the configuration screen; without this it would print the constant name. The method is
+         * declared here rather than through an interface because the screen mod is client only and this enum is
+         * loaded on a dedicated server as well.
+         */
         public Component getTranslatedName() {
             return Component.translatable("instantunify.config.listMode." + this.name().toLowerCase(Locale.ROOT));
         }
@@ -63,7 +66,7 @@ public final class InstantUnifyConfig {
             // into a single item, which turns every ore into the deepslate one.
             "forge:ores_in_ground\\/.+",
             // Silicon and silver style materials are tag categories of their own, none of the rows above covers
-            // them. The "<name>\\/.+" form also accepts the bare tag (see TagNormalizer), which is what catches
+            // them. The "<name>\/.+" form also accepts the bare tag (see TagNormalizer), which is what catches
             // items that are tagged with forge:silicon and nothing else.
             "forge:silicon\\/.+",
             "c:ores\\/.+",
@@ -90,9 +93,9 @@ public final class InstantUnifyConfig {
             "tconstruct",
             "thermal",
             "thermal_foundation",
+            "immersiveengineering",
             "mekanism",
             "create",
-            "immersiveengineering",
             "occultism",
             "ae2",
             "chemlib",
@@ -121,15 +124,21 @@ public final class InstantUnifyConfig {
 
     public static final List<String> DEFAULT_BLACKLIST_ITEMS = List.of();
 
-    public static final List<List<String>> DEFAULT_ALTERNATIVES =
-            List.of(List.of("aluminum", "aluminium", "bauxite"));
+    /**
+     * One line per group, the names of a group separated by commas: {@code aluminum,aluminium,bauxite}. Plain
+     * strings on purpose - a list of lists is only understood by this mod's own screens, while the configuration
+     * screens of other mods read every element of a list as a string and fail on the nested form.
+     */
+    public static final List<String> DEFAULT_ALTERNATIVES = List.of("aluminum,aluminium,bauxite");
 
     /**
-     * Namespaces that mean the same thing. An increasing number of mods ship the {@code c:} names, while most
-     * still use the older {@code forge:} ones; both spellings of the same material must end up in the same
-     * fingerprint. The first entry of a group is the canonical one.
+     * Namespaces that mean the same thing. On 1.20.1 the material tags live in {@code forge:}, while an
+     * increasing number of mods already ship the {c:} names that became the standard later; both spellings of
+     * the same material must end up in the same fingerprint. The first entry of a group is the canonical one.
+     * <p>
+     * One line per group, the names of a group separated by commas (see {@link #DEFAULT_ALTERNATIVES}).
      */
-    public static final List<List<String>> DEFAULT_NAMESPACE_ALIASES = List.of(List.of("forge", "c"));
+    public static final List<String> DEFAULT_NAMESPACE_ALIASES = List.of("forge,c");
 
     public static final boolean DEFAULT_DROP = true;
     public static final boolean DEFAULT_DEATH = true;
@@ -142,35 +151,33 @@ public final class InstantUnifyConfig {
 
     // --- Spec -----------------------------------------------------------------------------------------
 
-    public static final ModConfigSpec SPEC;
+    public static final ForgeConfigSpec SPEC;
 
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> BLACKLIST;
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> WHITELIST;
-    private static final ModConfigSpec.EnumValue<ListMode> LIST_MODE;
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> PREFERRED_MODS;
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> BLACKLIST_MODS;
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> EXEMPT_MODS;
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> BLACKLIST_ITEMS;
-    private static final ModConfigSpec.ConfigValue<List<? extends List<? extends String>>> ALTERNATIVES;
-    private static final ModConfigSpec.ConfigValue<List<? extends List<? extends String>>> NAMESPACE_ALIASES;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> BLACKLIST;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> WHITELIST;
+    private static final ForgeConfigSpec.EnumValue<ListMode> LIST_MODE;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> PREFERRED_MODS;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> BLACKLIST_MODS;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXEMPT_MODS;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> BLACKLIST_ITEMS;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> ALTERNATIVES;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> NAMESPACE_ALIASES;
 
-    private static final ModConfigSpec.BooleanValue DROP;
-    private static final ModConfigSpec.BooleanValue DEATH;
-    private static final ModConfigSpec.BooleanValue SECOND;
-    private static final ModConfigSpec.BooleanValue CHANGE;
-    private static final ModConfigSpec.BooleanValue GUI;
-    private static final ModConfigSpec.BooleanValue HARVEST;
-    private static final ModConfigSpec.BooleanValue SAME_MOD_NO_UNIFY;
+    private static final ForgeConfigSpec.BooleanValue DROP;
+    private static final ForgeConfigSpec.BooleanValue DEATH;
+    private static final ForgeConfigSpec.BooleanValue SECOND;
+    private static final ForgeConfigSpec.BooleanValue CHANGE;
+    private static final ForgeConfigSpec.BooleanValue GUI;
+    private static final ForgeConfigSpec.BooleanValue HARVEST;
+    private static final ForgeConfigSpec.BooleanValue SAME_MOD_NO_UNIFY;
 
-    private static final ModConfigSpec.BooleanValue PERFORMANCE_INDEX_CACHE;
-    private static final ModConfigSpec.IntValue PERFORMANCE_LAZY_INDEX_REFRESH_SECONDS;
+    private static final ForgeConfigSpec.BooleanValue PERFORMANCE_INDEX_CACHE;
+    private static final ForgeConfigSpec.IntValue PERFORMANCE_LAZY_INDEX_REFRESH_SECONDS;
 
     private static final java.util.function.Predicate<Object> STRING_ELEMENT = o -> o instanceof String;
-    private static final java.util.function.Predicate<Object> STRING_LIST_ELEMENT =
-            o -> o instanceof List && (((List<?>) o).isEmpty() || ((List<?>) o).get(0) instanceof String);
 
     static {
-        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
 
         BLACKLIST = b.comment("Tag names that shouldn't be unified (supports regex)",
                 "A name written as '<tag>\\/.+' covers the tag itself and everything below it")
@@ -180,9 +187,8 @@ public final class InstantUnifyConfig {
                 "A name written as '<tag>\\/.+' covers the tag itself and everything below it")
                 .defineList("whitelist", DEFAULT_WHITELIST, STRING_ELEMENT);
 
-        // Every value that stays on the settings screen carries its own translation key, so the loader's screen
-        // and the list editor share one set of names in all languages (see InstantUnifyConfig's neighbours in
-        // assets/instantunify/lang).
+        // Every value that stays on the settings screen carries its own translation key, so the settings screen
+        // and the list editor share one set of names in all languages.
         LIST_MODE = b.comment("How the two lists above are combined")
                 .translation("instantunify.config.listMode")
                 .defineEnum("listMode", DEFAULT_LIST_MODE);
@@ -201,13 +207,15 @@ public final class InstantUnifyConfig {
         BLACKLIST_ITEMS = b.comment("Blacklisted Items: these item ids are never replaced (empty by default)")
                 .defineList("blacklistItems", DEFAULT_BLACKLIST_ITEMS, STRING_ELEMENT);
 
-        ALTERNATIVES = b.comment("Tag names that should be unified even if they are different")
-                .defineList("alternatives", DEFAULT_ALTERNATIVES, STRING_LIST_ELEMENT);
+        ALTERNATIVES = b.comment("Tag names that should be unified even if they are different",
+                "One line per group, the names of a group separated by commas")
+                .defineList("alternatives", DEFAULT_ALTERNATIVES, STRING_ELEMENT);
 
         NAMESPACE_ALIASES = b.comment(
                 "Namespaces that mean the same thing, the first entry of a group is the canonical one",
+                "One line per group, the names of a group separated by commas",
                 "Keeps items that only ship one of the two spellings (forge: and c:) in the same group")
-                .defineList("namespaceAliases", DEFAULT_NAMESPACE_ALIASES, STRING_LIST_ELEMENT);
+                .defineList("namespaceAliases", DEFAULT_NAMESPACE_ALIASES, STRING_ELEMENT);
 
         SAME_MOD_NO_UNIFY = b.comment(
                 "Never unify two items of the same mod with each other",
@@ -244,8 +252,9 @@ public final class InstantUnifyConfig {
     private InstantUnifyConfig() {
     }
 
-    public static void register(ModContainer modContainer) {
-        modContainer.registerConfig(ModConfig.Type.COMMON, SPEC);
+    @SuppressWarnings("removal")
+    public static void register() {
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, SPEC);
     }
 
     /** Writes the current values back to disk, used by the in-game screen and by the reload command. */
@@ -286,12 +295,13 @@ public final class InstantUnifyConfig {
         return BLACKLIST_ITEMS.get();
     }
 
-    public static List<? extends List<? extends String>> alternatives() {
-        return ALTERNATIVES.get();
+    /** The configured groups: one line per group, the names of a group separated by commas. */
+    public static List<List<String>> alternatives() {
+        return groups(ALTERNATIVES.get());
     }
 
-    public static List<? extends List<? extends String>> namespaceAliases() {
-        return NAMESPACE_ALIASES.get();
+    public static List<List<String>> namespaceAliases() {
+        return groups(NAMESPACE_ALIASES.get());
     }
 
     public static boolean drop() {
@@ -371,12 +381,12 @@ public final class InstantUnifyConfig {
     }
 
     public static void setAlternatives(List<List<String>> value) {
-        ALTERNATIVES.set(value);
+        ALTERNATIVES.set(lines(value));
         persist();
     }
 
     public static void setNamespaceAliases(List<List<String>> value) {
-        NAMESPACE_ALIASES.set(value);
+        NAMESPACE_ALIASES.set(lines(value));
         persist();
     }
 
@@ -427,5 +437,34 @@ public final class InstantUnifyConfig {
      */
     private static void persist() {
         ItemUnifier.reload();
+    }
+
+    /** Splits every configured line at its commas, which is the stored form of a grouped list. */
+    private static List<List<String>> groups(List<? extends String> lines) {
+        List<List<String>> groups = new ArrayList<>(lines.size());
+        for (String line : lines) {
+            List<String> names = new ArrayList<>();
+            for (String name : line.split(",")) {
+                String trimmed = name.trim();
+                if (!trimmed.isEmpty()) {
+                    names.add(trimmed);
+                }
+            }
+            if (!names.isEmpty()) {
+                groups.add(names);
+            }
+        }
+        return groups;
+    }
+
+    /** One line per group, the names of a group separated by commas. */
+    private static List<String> lines(List<List<String>> groups) {
+        List<String> lines = new ArrayList<>(groups.size());
+        for (List<String> group : groups) {
+            if (!group.isEmpty()) {
+                lines.add(String.join(",", group));
+            }
+        }
+        return lines;
     }
 }
