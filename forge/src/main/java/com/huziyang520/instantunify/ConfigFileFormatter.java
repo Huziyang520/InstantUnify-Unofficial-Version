@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import net.minecraftforge.fml.loading.FMLPaths;
 
@@ -32,6 +33,10 @@ public final class ConfigFileFormatter {
 
     private static final int ATTEMPTS = 3;
     private static final long RETRY_DELAY_MILLIS = 100L;
+    private static final Set<String> LIST_SECTION_KEYS = Set.of("blacklist", "whitelist", "listMode");
+    private static final Set<String> MOD_SECTION_KEYS = Set.of(
+            "preferredMods", "blacklistMods", "exemptMods", "blacklistItems",
+            "alternatives", "namespaceAliases", "sameModNoUnify");
 
     private ConfigFileFormatter() {
     }
@@ -91,6 +96,7 @@ public final class ConfigFileFormatter {
     }
 
     static String reflow(String text) {
+        text = migrateSections(text);
         String newline = text.contains("\r\n") ? "\r\n" : "\n";
         List<String> lines = new ArrayList<>(List.of(text.split("\n", -1)));
         StringBuilder out = new StringBuilder(text.length() + 512);
@@ -158,6 +164,103 @@ public final class ConfigFileFormatter {
         if (more) {
             out.append(newline);
         }
+    }
+
+    /**
+     * Moves the keys that used to sit at the root of the file into their own sections. The native configuration
+     * screen only groups values into a section, so the old flat layout has to follow. A file already in the
+     * sectioned layout is left untouched; the move runs once and is idempotent.
+     */
+    private static String migrateSections(String text) {
+        String newline = text.contains("\r\n") ? "\r\n" : "\n";
+        List<String> lines = new ArrayList<>();
+        for (String line : text.split("\n", -1)) {
+            lines.add(line.endsWith("\r") ? line.substring(0, line.length() - 1) : line);
+        }
+
+        int firstSection = lines.size();
+        boolean alreadySectioned = false;
+        for (int i = 0; i < lines.size(); i++) {
+            String line = lines.get(i);
+            if (line.startsWith("[")) {
+                if (firstSection == lines.size()) {
+                    firstSection = i;
+                }
+                String header = line.trim();
+                if (header.equals("[lists]") || header.equals("[mods]")) {
+                    alreadySectioned = true;
+                }
+            }
+        }
+        if (alreadySectioned) {
+            return text;
+        }
+
+        List<String> listLines = new ArrayList<>();
+        List<String> modLines = new ArrayList<>();
+        List<String> leftover = new ArrayList<>();
+        List<String> pending = new ArrayList<>();
+        boolean moved = false;
+        int i = 0;
+        while (i < firstSection) {
+            String line = lines.get(i);
+            String trimmed = line.trim();
+            if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                pending.add(line);
+                i++;
+                continue;
+            }
+            int equals = line.indexOf('=');
+            String key = equals < 0 ? "" : line.substring(0, equals).trim();
+            boolean topLevel = !line.isEmpty() && !Character.isWhitespace(line.charAt(0));
+            boolean isList = LIST_SECTION_KEYS.contains(key);
+            boolean isMod = MOD_SECTION_KEYS.contains(key);
+            if (topLevel && equals >= 0 && (isList || isMod)) {
+                List<String> block = new ArrayList<>(pending);
+                pending.clear();
+                block.add(line);
+                String value = line.substring(equals + 1).trim();
+                String collected = value;
+                while (value.startsWith("[") && endOfArray(collected) < 0 && i + 1 < firstSection) {
+                    String next = lines.get(++i);
+                    block.add(next);
+                    collected = collected + "\n" + next;
+                }
+                if (isList) {
+                    listLines.addAll(block);
+                } else {
+                    modLines.addAll(block);
+                }
+                moved = true;
+            } else {
+                leftover.addAll(pending);
+                pending.clear();
+                leftover.add(line);
+            }
+            i++;
+        }
+        if (!moved) {
+            return text;
+        }
+
+        List<String> out = new ArrayList<>(leftover);
+        while (!out.isEmpty() && out.get(out.size() - 1).trim().isEmpty()) {
+            out.remove(out.size() - 1);
+        }
+        if (!listLines.isEmpty()) {
+            out.add("[lists]");
+            out.addAll(listLines);
+            out.add("");
+        }
+        if (!modLines.isEmpty()) {
+            out.add("[mods]");
+            out.addAll(modLines);
+            out.add("");
+        }
+        for (int k = firstSection; k < lines.size(); k++) {
+            out.add(lines.get(k));
+        }
+        return String.join(newline, out);
     }
 
     private static String leadingWhitespace(String s) {

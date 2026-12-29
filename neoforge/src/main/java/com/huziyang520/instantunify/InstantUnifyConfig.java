@@ -175,41 +175,54 @@ public final class InstantUnifyConfig {
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
+        b.translation("instantunify.config.category.lists").push("lists");
+
         BLACKLIST = b.comment("Tag names that shouldn't be unified (supports regex)",
                 "A name written as '<tag>\\/.+' covers the tag itself and everything below it")
+                .translation("instantunify.config.blacklist")
                 .defineListAllowEmpty("blacklist", DEFAULT_BLACKLIST, () -> "", STRING_ELEMENT);
 
         WHITELIST = b.comment("Tag names that should be unified (supports regex)",
                 "A name written as '<tag>\\/.+' covers the tag itself and everything below it")
+                .translation("instantunify.config.whitelist")
                 .defineListAllowEmpty("whitelist", DEFAULT_WHITELIST, () -> "", STRING_ELEMENT);
 
         // The enum carries its own translation key, so the native screen shows a readable name in every language.
         LIST_MODE = b.comment("How the two lists above are combined")
                 .translation("instantunify.config.listMode")
                 .defineEnum("listMode", DEFAULT_LIST_MODE);
+        b.pop();
+
+        b.translation("instantunify.config.category.general").push("mods");
 
         PREFERRED_MODS = b.comment("Preferred Mods: the first mod in this list that provides a material wins")
+                .translation("instantunify.config.preferredMods")
                 .defineListAllowEmpty("preferredMods", DEFAULT_PREFERRED_MODS, () -> "", STRING_ELEMENT);
 
         BLACKLIST_MODS = b.comment("Blacklisted Mods: their items are never replaced and never used as a target")
+                .translation("instantunify.config.blacklistMods")
                 .defineListAllowEmpty("blacklistMods", DEFAULT_BLACKLIST_MODS, () -> "", STRING_ELEMENT);
 
         EXEMPT_MODS = b.comment(
                 "Exempt Mods: their items are never replaced, but other mods' items may still turn into them",
                 "Use this for a mod that owns a material and should stay the way it is (AE2 silicon)")
+                .translation("instantunify.config.exemptMods")
                 .defineListAllowEmpty("exemptMods", DEFAULT_EXEMPT_MODS, () -> "", STRING_ELEMENT);
 
         BLACKLIST_ITEMS = b.comment("Blacklisted Items: these item ids are never replaced (empty by default)")
+                .translation("instantunify.config.blacklistItems")
                 .defineListAllowEmpty("blacklistItems", DEFAULT_BLACKLIST_ITEMS, () -> "", STRING_ELEMENT);
 
         ALTERNATIVES = b.comment("Tag names that should be unified even if they are different",
                 "One line per group, the names of a group separated by commas")
+                .translation("instantunify.config.alternatives")
                 .defineListAllowEmpty("alternatives", DEFAULT_ALTERNATIVES, () -> "", STRING_ELEMENT);
 
         NAMESPACE_ALIASES = b.comment(
                 "Namespaces that mean the same thing, the first entry of a group is the canonical one",
                 "One line per group, the names of a group separated by commas",
                 "Keeps items that only ship one of the two spellings (forge: and c:) in the same group")
+                .translation("instantunify.config.namespaceAliases")
                 .defineListAllowEmpty("namespaceAliases", DEFAULT_NAMESPACE_ALIASES, () -> "", STRING_ELEMENT);
 
         SAME_MOD_NO_UNIFY = b.comment(
@@ -217,6 +230,7 @@ public final class InstantUnifyConfig {
                 "On by default: mods ship variants that only make sense next to each other")
                 .translation("instantunify.config.sameModNoUnify")
                 .define("sameModNoUnify", DEFAULT_SAME_MOD_NO_UNIFY);
+        b.pop();
 
         b.translation("instantunify.config.category.events").push("Unify event");
         DROP = b.comment("Unify when items drop").translation("instantunify.config.drop").define("drop", DEFAULT_DROP);
