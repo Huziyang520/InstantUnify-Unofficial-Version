@@ -20,10 +20,9 @@ import net.minecraftforge.fml.loading.FMLPaths;
  * API), so the file is reflowed afterwards. This is a pure text transformation: entries are copied verbatim, so
  * values, comments and the order of the keys can not change. Anything not understood is left exactly as it is.
  * <p>
- * The nested form has to go because a list of lists is only understood by this mod's own screens: the generic
- * configuration screens of other mods (Configured, for one) read every element of a list as a String and fail
- * with a ClassCastException on an element that is itself a list. The transformation is idempotent, so running it
- * on every start and every save is safe.
+ * The nested form has to go because generic configuration screens read every element of a list as a String and
+ * fail with a ClassCastException on an element that is itself a list. The transformation is idempotent, so
+ * running it on every start and every save is safe.
  * <p>
  * Forge saves the same file from its own threads, so the new content is written to a temporary file and moved
  * into place in one step, and every failure is swallowed: a formatting problem may never break the game, and

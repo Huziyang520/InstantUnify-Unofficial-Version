@@ -19,6 +19,9 @@ public class InstantUnify {
     // NeoForge injects the mod event bus and this mod's container, the static accessors of the Forge versions
     // are gone.
     public InstantUnify(IEventBus modEventBus, ModContainer modContainer) {
+        // A file written by an older version stores the grouped lists as a list of lists, which the native
+        // configuration screen cannot read. It is rewritten before the configuration is registered.
+        ConfigFileFormatter.format();
         InstantUnifyConfig.register(modContainer);
         LootUnifyModifiers.register(modEventBus);
         modEventBus.register(new ConfigReloadEventHandler());
