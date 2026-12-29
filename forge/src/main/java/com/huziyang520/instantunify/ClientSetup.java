@@ -10,13 +10,19 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
  */
 public final class ClientSetup {
 
+    /** The section path the port resolves a list element factory by; it must include the section. */
+    private static final String[] LIST_PATHS = {
+            "lists.blacklist", "lists.whitelist",
+            "mods.preferredMods", "mods.blacklistMods", "mods.exemptMods", "mods.blacklistItems",
+            "mods.alternatives", "mods.namespaceAliases"
+    };
+
     private ClientSetup() {
     }
 
     public static void init() {
-        // The port looks a root-level list up as "<modId>.<key>", so the registration uses the bare key.
-        for (String key : InstantUnifyConfig.LIST_KEYS) {
-            ListElements.register(InstantUnify.MOD_ID, key, () -> "");
+        for (String path : LIST_PATHS) {
+            ListElements.register(InstantUnify.MOD_ID, path, () -> "");
         }
         ConfigScreenRegistration.register(InstantUnify.MOD_ID, ConfigurationScreen::new);
         MinecraftForge.EVENT_BUS.register(new ConfigScreenRefreshHandler());
